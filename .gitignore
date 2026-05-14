@@ -1,0 +1,17 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+output/synthetic/*.csv
+output/validation/*.csv
+output/validation/*.png
+output/mining/*.csv
+output/analytics/*.csv
+output/analytics/*.json
+output/dashboards/*.png
+output/reports/*.md
+docs/schema_analysis/*.json
+docs/schema_analysis/*.csv
+frontend/node_modules/
+frontend/dist/

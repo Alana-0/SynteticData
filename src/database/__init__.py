@@ -1,0 +1,1 @@
+"""Acesso seguro ao PostgreSQL."""
