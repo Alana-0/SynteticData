@@ -1,6 +1,13 @@
 {
   "privacy_note": "Relatorio contem somente agregados e categorias sinteticas rotuladas.",
   "tables_validated": 1101,
-  "numeric_metrics": 26750,
-  "category_frequency_rows": 27852
+  "numeric_metrics": 26305,
+  "category_frequency_rows": 25678,
+  "referential_integrity_issues": 100,
+  "quality": {
+    "overall_score": 46.66,
+    "count_score": 79.1,
+    "numeric_score": 42.17,
+    "referential_integrity_score": 0.0
+  }
 }

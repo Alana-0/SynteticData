@@ -8,6 +8,10 @@ export type Summary = {
   numeric_metrics: number;
   mining_transactions: number;
   association_rules: number;
+  public_states: number;
+  public_municipalities: number;
+  quality_score: number;
+  referential_integrity_issues: number;
 };
 
 export type CountPoint = {
@@ -23,6 +27,8 @@ export type SyntheticVsPublic = {
   table_name: string;
   real_count: number;
   synthetic_count: number;
+  percentage_difference?: number;
+  coherence?: string;
 };
 
 export type Rule = {

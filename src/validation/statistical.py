@@ -20,6 +20,92 @@ LOGGER = get_logger(__name__)
 
 NUMERIC_ROLES = {"age", "blood_pressure", "numeric"}
 CATEGORICAL_ROLES = {"sex", "diagnosis", "procedure", "exam", "unit", "classification", "categorical"}
+DATE_TYPES = {"date", "timestamp without time zone", "timestamp with time zone", "timestamp"}
+
+
+def _referential_integrity(metadata: dict, synthetic_dir: Path) -> list[dict]:
+    frames: dict[str, pd.DataFrame] = {}
+    issues = []
+    for table in metadata.get("tables", []):
+        path = synthetic_dir / f"{table['table_name']}.csv"
+        if path.exists():
+            try:
+                cols = set()
+                for fk in table.get("foreign_keys", []):
+                    cols.add(fk["column_name"])
+                for pk in table.get("primary_key", []):
+                    cols.add(pk)
+                if cols:
+                    frames[table["table_name"]] = pd.read_csv(path, usecols=lambda col: col in cols)
+            except Exception as exc:  # noqa: BLE001
+                issues.append({"table_name": table["table_name"], "issue": f"read_error: {exc}"})
+
+    for table in metadata.get("tables", []):
+        table_name = table["table_name"]
+        frame = frames.get(table_name)
+        if frame is None:
+            continue
+        for fk in table.get("foreign_keys", []):
+            ref_table = fk["foreign_table_name"]
+            ref_column = fk["foreign_column_name"]
+            fk_column = fk["column_name"]
+            ref_frame = frames.get(ref_table)
+            if ref_frame is None or fk_column not in frame.columns or ref_column not in ref_frame.columns:
+                continue
+            fk_values = set(frame[fk_column].dropna().astype(str))
+            ref_values = set(ref_frame[ref_column].dropna().astype(str))
+            missing = fk_values - ref_values
+            if missing:
+                issues.append(
+                    {
+                        "table_name": table_name,
+                        "column_name": fk_column,
+                        "foreign_table_name": ref_table,
+                        "foreign_column_name": ref_column,
+                        "missing_references": len(missing),
+                    }
+                )
+    return issues
+
+
+def _quality_score(count_rows: list[dict], numeric_rows: list[dict], fk_issues: list[dict]) -> dict:
+    count_score = 1.0
+    if count_rows:
+        ratios = []
+        for row in count_rows:
+            real = int(row.get("real_count") or 0)
+            synthetic = int(row.get("synthetic_count") or 0)
+            if real <= 0:
+                ratios.append(1.0 if synthetic >= 0 else 0.0)
+            else:
+                ratios.append(max(0.0, 1.0 - abs(real - synthetic) / max(real, synthetic, 1)))
+        count_score = sum(ratios) / len(ratios)
+
+    numeric_score = 1.0
+    comparable = [
+        row
+        for row in numeric_rows
+        if row.get("metric") == "mean"
+        and row.get("real_value") is not None
+        and row.get("synthetic_value") is not None
+    ]
+    if comparable:
+        similarities = []
+        for row in comparable:
+            real = abs(float(row["real_value"]))
+            synthetic = abs(float(row["synthetic_value"]))
+            denom = max(real, synthetic, 1.0)
+            similarities.append(max(0.0, 1.0 - abs(real - synthetic) / denom))
+        numeric_score = sum(similarities) / len(similarities)
+
+    fk_score = 1.0 if not fk_issues else max(0.0, 1.0 - min(len(fk_issues), 100) / 100)
+    overall = (0.35 * count_score) + (0.45 * numeric_score) + (0.20 * fk_score)
+    return {
+        "overall_score": round(overall * 100, 2),
+        "count_score": round(count_score * 100, 2),
+        "numeric_score": round(numeric_score * 100, 2),
+        "referential_integrity_score": round(fk_score * 100, 2),
+    }
 
 
 def _safe_numeric_aggregate(engine: Engine, schema: str, table: str, column: str) -> dict:
@@ -118,9 +204,10 @@ def validate_synthetic_data(
         for column in table.get("columns", []):
             column_name = column["column_name"]
             role = column.get("semantic_role")
+            data_type = (column.get("data_type") or "").lower()
             if column_name not in frame.columns:
                 continue
-            if role in NUMERIC_ROLES:
+            if role in NUMERIC_ROLES and data_type not in DATE_TYPES:
                 try:
                     real_stats = _safe_numeric_aggregate(
                         engine, settings.source_schema, table_name, column_name
@@ -149,10 +236,13 @@ def validate_synthetic_data(
     counts = pd.DataFrame(count_rows)
     numeric = pd.DataFrame(numeric_rows)
     categories = pd.concat(category_outputs, ignore_index=True) if category_outputs else pd.DataFrame()
+    fk_issues = _referential_integrity(metadata, synthetic_dir)
+    quality = _quality_score(count_rows, numeric_rows, fk_issues)
 
     counts.to_csv(output_dir / "table_counts.csv", index=False)
     numeric.to_csv(output_dir / "numeric_validation.csv", index=False)
     categories.to_csv(output_dir / "synthetic_category_frequencies.csv", index=False)
+    pd.DataFrame(fk_issues).to_csv(output_dir / "referential_integrity_issues.csv", index=False)
     _plot_numeric_comparison(numeric_rows, output_dir)
 
     report = {
@@ -160,6 +250,8 @@ def validate_synthetic_data(
         "tables_validated": len(count_rows),
         "numeric_metrics": len(numeric_rows),
         "category_frequency_rows": int(len(categories)),
+        "referential_integrity_issues": len(fk_issues),
+        "quality": quality,
     }
     write_json(output_dir / "validation_report.json", report)
     with (output_dir / "validation_report.md").open("w", encoding="utf-8") as file:
@@ -168,5 +260,7 @@ def validate_synthetic_data(
         file.write(f"- Tabelas validadas: {report['tables_validated']}\n")
         file.write(f"- Metricas numericas: {report['numeric_metrics']}\n")
         file.write(f"- Frequencias sinteticas: {report['category_frequency_rows']}\n")
+        file.write(f"- Problemas de integridade referencial: {report['referential_integrity_issues']}\n")
+        file.write(f"- Score geral: {quality['overall_score']}\n")
     LOGGER.info("Validacao salva em %s", output_dir)
     return report

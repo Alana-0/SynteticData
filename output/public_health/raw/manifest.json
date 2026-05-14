@@ -1,0 +1,9 @@
+{
+  "status": "extracted",
+  "source": "IBGE API de Localidades",
+  "states_url": "https://servicodados.ibge.gov.br/api/v1/localidades/estados",
+  "municipalities_url": "https://servicodados.ibge.gov.br/api/v1/localidades/municipios",
+  "states": 27,
+  "municipalities": 5571,
+  "privacy_note": "Dados publicos territoriais, sem dados pessoais."
+}

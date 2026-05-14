@@ -5,7 +5,7 @@
 O projeto separa ingestao, processamento, armazenamento, API analitica e visualizacao:
 
 1. Ingestao: leitura de metadados e agregados do PostgreSQL real.
-2. ETL publico: camada preparada para dados publicos de saude.
+2. ETL publico: coleta de UFs e municipios pela API oficial de Localidades do IBGE.
 3. Processamento: inferencia semantica, geracao sintetica, validacao e mineracao.
 4. Armazenamento: schema separado `synthetic_hospital` e artefatos em `output/`.
 5. API: FastAPI local com endpoints REST para metricas e consultas analiticas.
@@ -37,6 +37,19 @@ Responsabilidades:
 - oferecer paginacao em endpoints tabulares;
 - ler artefatos seguros do pipeline;
 - preparar consultas otimizadas futuras diretamente no PostgreSQL sintetico ou em datasets publicos agregados.
+
+## ETL Publico
+
+A primeira fonte integrada e a API publica de Localidades do IBGE:
+
+```text
+https://servicodados.ibge.gov.br/api/v1/localidades/estados
+https://servicodados.ibge.gov.br/api/v1/localidades/municipios
+```
+
+O ETL salva dados brutos em `output/public_health/raw/`, dados processados em
+`output/public_health/processed/` e carrega tabelas no schema `public_health`.
+Esses dados sao territoriais e publicos, sem informacoes pessoais.
 
 ## Frontend
 

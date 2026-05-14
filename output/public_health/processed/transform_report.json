@@ -1,0 +1,11 @@
+{
+  "status": "transformed",
+  "states": 27,
+  "municipalities": 5571,
+  "indicators": 34,
+  "outputs": [
+    "output\\public_health\\processed\\ibge_states.csv",
+    "output\\public_health\\processed\\ibge_municipalities.csv",
+    "output\\public_health\\processed\\public_health_indicators.csv"
+  ]
+}

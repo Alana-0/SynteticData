@@ -51,6 +51,49 @@ output/
 
 ## Instalacao
 
+### Modo facil no Windows
+
+No terminal do VS Code:
+
+```powershell
+scripts\setup.bat
+```
+
+Depois edite o `.env` e preencha `POSTGRES_PASSWORD`.
+
+Para rodar o pipeline completo:
+
+```powershell
+scripts\run_all.bat
+```
+
+Para abrir o sistema local, use dois terminais:
+
+```powershell
+scripts\start_api.bat
+```
+
+```powershell
+scripts\start_dashboard.bat
+```
+
+Abra:
+
+```text
+http://localhost:5173
+```
+
+Atalhos PowerShell equivalentes:
+
+```powershell
+.\scripts\setup.ps1
+.\scripts\run_pipeline.ps1
+.\scripts\start_api.ps1
+.\scripts\start_dashboard.ps1
+```
+
+### Modo manual
+
 ```bash
 python -m venv .venv
 .venv\Scripts\activate
@@ -85,11 +128,15 @@ python main.py analyze-schema
 python main.py extract-public-health
 python main.py transform-public-health
 python main.py load-public-health
+python main.py profile-data
+python main.py train-generator
 python main.py generate-synthetic
 python main.py load-synthetic --replace-synthetic
 python main.py validate
 python main.py mine-patterns
 python main.py export-analytics
+python main.py report
+python main.py doctor
 python main.py start-api
 python main.py start-dashboard
 python main.py run-all --replace-synthetic
@@ -109,15 +156,22 @@ Endpoints principais:
 
 ```text
 GET /analytics/summary
+GET /analytics/incidence/diagnostics
+GET /analytics/incidence/procedures
+GET /analytics/incidence/demographics
+GET /analytics/incidence/temporal
+GET /analytics/incidence/geographic
 GET /analytics/age-distribution
 GET /analytics/gender-distribution
 GET /analytics/procedures
 GET /analytics/diagnostics
 GET /analytics/geography
+GET /analytics/public-municipalities
 GET /analytics/temporal-evolution
 GET /analytics/association-rules
 GET /analytics/synthetic-vs-public
 GET /analytics/quality
+GET /analytics/data-quality
 GET /analytics/integrity
 GET /analytics/tables
 ```
@@ -145,6 +199,14 @@ http://localhost:5173
 ```
 
 Os dashboards incluem distribuicao de idade, sexo, evolucao temporal, procedimentos, diagnosticos, comparacao entre dados publicos/agregados e sinteticos, qualidade estatistica, integridade e regras de associacao.
+Tambem ha filtros por UF, municipio e categoria clinica.
+
+A camada publica inicial usa a API oficial de Localidades do IBGE para coletar UFs e municipios:
+
+```text
+https://servicodados.ibge.gov.br/api/v1/localidades/estados
+https://servicodados.ibge.gov.br/api/v1/localidades/municipios
+```
 
 ## Exportacoes Analiticas
 
@@ -170,12 +232,13 @@ output/reports/
 2. Inspecionar estrutura do SUS PEC/e-SUS.
 3. Coletar dados publicos de saude.
 4. Transformar e padronizar dados.
-5. Gerar dados sinteticos.
-6. Validar qualidade estatistica.
-7. Minerar padroes.
-8. Disponibilizar APIs analiticas locais.
-9. Exibir dashboards analiticos interativos localmente.
-10. Exportar relatorios e metricas.
+5. Perfil estatistico seguro e treinamento do modelo gerador.
+6. Gerar dados sinteticos, opcionalmente com `--trained`.
+7. Validar qualidade estatistica.
+8. Minerar padroes.
+9. Disponibilizar APIs analiticas locais.
+10. Exibir dashboards analiticos interativos localmente.
+11. Exportar relatorios e metricas.
 
 ## Evolucao Big Data
 

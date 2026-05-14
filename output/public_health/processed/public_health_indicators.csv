@@ -1,0 +1,35 @@
+periodo,indicador,regiao_nome,uf_sigla,uf_nome,valor_agregado
+atual,quantidade_municipios,Centro-Oeste,DF,Distrito Federal,1
+atual,quantidade_municipios,Centro-Oeste,GO,Goiás,246
+atual,quantidade_municipios,Centro-Oeste,MS,Mato Grosso do Sul,79
+atual,quantidade_municipios,Centro-Oeste,MT,Mato Grosso,141
+atual,quantidade_municipios,Nordeste,AL,Alagoas,102
+atual,quantidade_municipios,Nordeste,BA,Bahia,417
+atual,quantidade_municipios,Nordeste,CE,Ceará,184
+atual,quantidade_municipios,Nordeste,MA,Maranhão,217
+atual,quantidade_municipios,Nordeste,PB,Paraíba,223
+atual,quantidade_municipios,Nordeste,PE,Pernambuco,185
+atual,quantidade_municipios,Nordeste,PI,Piauí,224
+atual,quantidade_municipios,Nordeste,RN,Rio Grande do Norte,167
+atual,quantidade_municipios,Nordeste,SE,Sergipe,75
+atual,quantidade_municipios,Norte,AC,Acre,22
+atual,quantidade_municipios,Norte,AM,Amazonas,62
+atual,quantidade_municipios,Norte,AP,Amapá,16
+atual,quantidade_municipios,Norte,PA,Pará,144
+atual,quantidade_municipios,Norte,RO,Rondônia,52
+atual,quantidade_municipios,Norte,RR,Roraima,15
+atual,quantidade_municipios,Norte,TO,Tocantins,139
+atual,quantidade_municipios,Sudeste,ES,Espírito Santo,78
+atual,quantidade_municipios,Sudeste,MG,Minas Gerais,853
+atual,quantidade_municipios,Sudeste,RJ,Rio de Janeiro,92
+atual,quantidade_municipios,Sudeste,SP,São Paulo,645
+atual,quantidade_municipios,Sul,PR,Paraná,399
+atual,quantidade_municipios,Sul,RS,Rio Grande do Sul,497
+atual,quantidade_municipios,Sul,SC,Santa Catarina,295
+atual,quantidade_municipios,,,,1
+atual,quantidade_municipios_por_regiao,Centro-Oeste,BR,Brasil,467
+atual,quantidade_municipios_por_regiao,Nordeste,BR,Brasil,1794
+atual,quantidade_municipios_por_regiao,Norte,BR,Brasil,450
+atual,quantidade_municipios_por_regiao,Sudeste,BR,Brasil,1668
+atual,quantidade_municipios_por_regiao,Sul,BR,Brasil,1191
+atual,quantidade_municipios_por_regiao,,BR,Brasil,1

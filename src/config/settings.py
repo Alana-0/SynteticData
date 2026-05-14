@@ -18,6 +18,7 @@ class Settings:
     postgres_password: str = ""
     source_schema: str = "public"
     synthetic_schema: str = "synthetic_hospital"
+    public_health_schema: str = "public_health"
     random_seed: int = 42
     default_rows_per_table: int = 1000
     log_level: str = "INFO"
@@ -35,6 +36,7 @@ class Settings:
             postgres_password=os.getenv("POSTGRES_PASSWORD", ""),
             source_schema=os.getenv("SOURCE_SCHEMA", "public"),
             synthetic_schema=os.getenv("SYNTHETIC_SCHEMA", "synthetic_hospital"),
+            public_health_schema=os.getenv("PUBLIC_HEALTH_SCHEMA", "public_health"),
             random_seed=int(os.getenv("RANDOM_SEED", "42")),
             default_rows_per_table=int(os.getenv("DEFAULT_ROWS_PER_TABLE", "1000")),
             log_level=os.getenv("LOG_LEVEL", "INFO"),

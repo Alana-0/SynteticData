@@ -1,0 +1,10 @@
+{
+  "status": "loaded",
+  "schema": "public_health",
+  "tables": {
+    "ibge_states": 27,
+    "ibge_municipalities": 5571,
+    "public_health_indicators": 34
+  },
+  "privacy_note": "Carga contem apenas dados publicos agregados/territoriais do IBGE."
+}

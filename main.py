@@ -17,8 +17,12 @@ from src.public_health.pipeline import (
     load_public_health,
     transform_public_health,
 )
+from src.profiling.data_profiler import profile_data
+from src.profiling.trainer import train_generator
+from src.reports.final_report import generate_final_report
 from src.synthetic.generator import generate_synthetic_data
 from src.synthetic.loader import load_synthetic_data
+from src.utils.doctor import run_doctor
 from src.utils.logging import configure_logging, get_logger
 from src.validation.statistical import validate_synthetic_data
 
@@ -72,6 +76,8 @@ def build_parser() -> argparse.ArgumentParser:
             help="Porta local da API analitica.",
         )
         target.add_argument("--seed", type=int, default=default, help="Seed aleatoria.")
+        target.add_argument("--trained", action="store_true", default=argparse.SUPPRESS if suppress_defaults else False)
+        target.add_argument("--max-profile-tables", type=int, default=default, help="Limite de tabelas no perfilamento.")
         target.add_argument("--include", nargs="*", default=default, help="Tabelas a incluir.")
         target.add_argument("--exclude", nargs="*", default=default, help="Tabelas a excluir.")
         target.add_argument(
@@ -89,6 +95,8 @@ def build_parser() -> argparse.ArgumentParser:
         "extract-public-health",
         "transform-public-health",
         "load-public-health",
+        "profile-data",
+        "train-generator",
         "generate-synthetic",
         "load-postgres",
         "load-synthetic",
@@ -97,6 +105,9 @@ def build_parser() -> argparse.ArgumentParser:
         "export-analytics",
         "start-api",
         "start-dashboard",
+        "quickstart",
+        "doctor",
+        "report",
         "run-all",
     ):
         add_common_options(sub.add_parser(command), suppress_defaults=True)
@@ -132,7 +143,13 @@ def main() -> None:
             transform_public_health()
 
         if args.command in {"load-public-health", "run-all"}:
-            load_public_health()
+            load_public_health(engine=engine, settings=settings)
+
+        if args.command in {"profile-data", "run-all"}:
+            profile_data(engine=engine, settings=settings, max_tables=getattr(args, "max_profile_tables", None))
+
+        if args.command in {"train-generator", "run-all"}:
+            train_generator()
 
         if args.command in {"generate-synthetic", "run-all"}:
             generate_synthetic_data(
@@ -141,6 +158,9 @@ def main() -> None:
                 settings=settings,
                 include=args.include,
                 exclude=args.exclude,
+                model_path=Path("training/models/synthetic_model.json")
+                if getattr(args, "trained", False) or args.command == "run-all"
+                else None,
             )
 
         if args.command in {"load-postgres", "load-synthetic", "run-all"}:
@@ -184,6 +204,20 @@ def main() -> None:
                 port=getattr(args, "dashboard_port", None) or 5173,
                 api_url=f"http://localhost:{getattr(args, 'api_port', None) or 8000}",
             )
+
+        if args.command == "quickstart":
+            LOGGER.info("Execucao rapida no Windows:")
+            LOGGER.info("1) scripts\\setup.bat")
+            LOGGER.info("2) Edite o arquivo .env e preencha POSTGRES_PASSWORD.")
+            LOGGER.info("3) scripts\\run_all.bat")
+            LOGGER.info("4) Em um terminal: scripts\\start_api.bat")
+            LOGGER.info("5) Em outro terminal: scripts\\start_dashboard.bat")
+
+        if args.command == "doctor":
+            run_doctor(engine=engine, settings=settings)
+
+        if args.command == "report":
+            generate_final_report()
     except SQLAlchemyError as exc:
         LOGGER.error(
             "Falha ao acessar o PostgreSQL em %s:%s/%s. Verifique o .env e mantenha o banco esus.",

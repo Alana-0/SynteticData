@@ -1,0 +1,364 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{times}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{float}
+
+\geometry{
+  a4paper,
+  left=2.7cm,
+  right=2.2cm,
+  top=2.4cm,
+  bottom=2.4cm
+}
+
+\setlength{\parindent}{1.2cm}
+\setlength{\parskip}{0.2em}
+\setlist{nosep}
+\captionsetup{font=small,labelfont=bf}
+
+\title{\textbf{Arquitetura Big Data para Dados Sintéticos Hospitalares: Simulação, Armazenamento, Validação e Mineração de Padrões}}
+\author{
+  Nome do Discente\textsuperscript{1}, Nome do Orientador\textsuperscript{1}\\
+  \small \textsuperscript{1}Pontifícia Universidade Católica de Minas Gerais (PUC Minas)\\
+  \small Curso de Ciência da Computação -- Poços de Caldas -- MG -- Brasil\\
+  \small \texttt{email.do.discente@sga.pucminas.br}, \texttt{email.do.orientador@pucminas.br}
+}
+\date{}
+
+\begin{document}
+
+% =========================
+% PÁGINA 1
+% =========================
+\maketitle
+
+\begin{abstract}
+\noindent
+This paper presents the development of a local analytical architecture for synthetic hospital data, including PostgreSQL schema inspection, public health ETL, synthetic data generation, statistical validation, association-rule mining, a REST analytical API and interactive dashboards. The project was designed for academic use in Computer Science, especially in contexts where real hospital data cannot be directly exposed due to privacy and legal restrictions. The pipeline connects to a PostgreSQL database, reads structural metadata, generates synthetic records in a separate schema, validates the generated data using aggregate statistics, mines patterns with Apriori and FP-Growth, and exposes the results through a FastAPI backend and a React dashboard. The current implementation also integrates public territorial data from the Brazilian Institute of Geography and Statistics (IBGE), allowing geographic indicators to be used without exposing sensitive information. The resulting architecture contributes to safer experimentation with hospital data and prepares the environment for future Big Data integrations.
+\end{abstract}
+
+\noindent\textbf{Resumo.}
+Este artigo apresenta o desenvolvimento de uma arquitetura analítica local para dados sintéticos hospitalares, contemplando inspeção de schema PostgreSQL, ETL de dados públicos de saúde, geração sintética, validação estatística, mineração de padrões, API REST analítica e dashboards interativos. O projeto foi desenvolvido para finalidade acadêmica no contexto da Ciência da Computação, especialmente em cenários nos quais dados hospitalares reais não podem ser expostos diretamente por restrições de privacidade e conformidade legal. O pipeline conecta-se a uma base PostgreSQL, lê metadados estruturais, gera registros sintéticos em schema separado, valida os dados gerados por estatísticas agregadas, minera padrões com Apriori e FP-Growth e disponibiliza os resultados por meio de backend FastAPI e dashboard React. A implementação atual também integra dados territoriais públicos do Instituto Brasileiro de Geografia e Estatística (IBGE), permitindo uso de indicadores geográficos sem exposição de informação sensível. A arquitetura resultante contribui para experimentação segura com dados hospitalares e prepara o ambiente para futuras integrações com Big Data.
+
+\section{Introdução}
+
+O uso de dados hospitalares em pesquisas, testes de software, validação de pipelines e mineração de padrões possui grande relevância para a formação acadêmica e para o avanço de soluções computacionais aplicadas à saúde. Entretanto, bases hospitalares reais frequentemente contêm dados pessoais e dados sensíveis, como identificadores de pacientes, histórico de atendimento, informações clínicas e registros administrativos. No Brasil, a Lei Geral de Proteção de Dados Pessoais (LGPD) estabelece requisitos rigorosos para o tratamento desse tipo de informação, especialmente quando se trata de dados relacionados à saúde.
+
+\newpage
+
+% =========================
+% PÁGINA 2
+% =========================
+\section{Introdução (continuação)}
+
+Nesse contexto, dados sintéticos tornam-se uma alternativa viável para permitir experimentação acadêmica sem expor indivíduos reais. Diferentemente de simples anonimização, a geração sintética busca produzir registros artificiais compatíveis com a estrutura, os tipos de dados, as relações e algumas propriedades estatísticas de uma base original. Assim, estudantes e pesquisadores podem executar consultas, desenvolver dashboards, testar algoritmos e aplicar técnicas de mineração de dados em um ambiente controlado.
+
+O projeto apresentado neste artigo, denominado \textit{Arquitetura Big Data para Dados Sintéticos Hospitalares: Simulação, Armazenamento, Validação e Mineração de Padrões}, foi desenvolvido com o objetivo de criar um pipeline completo para dados sintéticos hospitalares. A solução conecta-se exclusivamente ao banco PostgreSQL \texttt{esus}, inspeciona sua arquitetura, seleciona tabelas e campos relevantes, gera dados sintéticos, carrega os resultados em schema separado, valida a qualidade estatística, minera padrões e disponibiliza dashboards analíticos locais.
+
+A motivação principal é permitir que uma universidade mantenha uma base sintética hospitalar útil para trabalhos acadêmicos futuros, sem comprometer a privacidade de dados reais. Além disso, a arquitetura foi organizada para evolução posterior em direção a ambientes de Big Data, como data lakes, processamento distribuído, APIs analíticas escaláveis e dashboards institucionais.
+
+\section{Fundamentação}
+
+O projeto se apoia em quatro eixos principais: dados sintéticos, bancos relacionais PostgreSQL, mineração de padrões e dashboards analíticos locais. Dados sintéticos são registros artificiais gerados para simular características de uma base de referência. Em ambientes de saúde, essa abordagem é especialmente útil porque reduz o risco de reidentificação e permite uso acadêmico mais seguro.
+
+O PostgreSQL, por sua vez, fornece mecanismos robustos de introspecção por meio de \texttt{information\_schema} e catálogos internos, permitindo identificar tabelas, colunas, tipos, chaves primárias, chaves estrangeiras e restrições. Essas informações são fundamentais para que a geração sintética respeite a estrutura real do banco.
+
+Na etapa analítica, algoritmos como Apriori e FP-Growth permitem identificar itemsets frequentes e regras de associação, com métricas como suporte, confiança e \textit{lift}. Em dados hospitalares sintéticos, isso pode revelar padrões entre faixa etária, sexo, diagnóstico, procedimento e tipo de atendimento.
+
+\begin{figure}[H]
+    \centering
+    \fbox{\parbox[c][3.0cm][c]{0.85\linewidth}{\centering
+    \textbf{ESPAÇO PARA FIGURA 1}\\
+    Sugestão: diagrama geral da arquitetura do pipeline.}}
+    \caption{Local sugerido para inserir a arquitetura geral do projeto.}
+    \label{fig:arquitetura}
+\end{figure}
+
+\newpage
+
+% =========================
+% PÁGINA 3
+% =========================
+\section{Metodologia}
+
+A metodologia consistiu na construção incremental de uma arquitetura modular em Python, organizada em camadas independentes. O projeto possui módulos para configuração, conexão com banco, leitura de schema, ETL público, geração sintética, perfilamento estatístico, treinamento do modelo gerador, validação, mineração, API analítica, dashboards e relatórios.
+
+O fluxo final esperado segue as etapas:
+
+\begin{enumerate}
+    \item Conectar ao PostgreSQL \texttt{esus}.
+    \item Inspecionar a estrutura do SUS PEC/e-SUS.
+    \item Coletar dados públicos de saúde.
+    \item Transformar e padronizar os dados públicos.
+    \item Gerar perfis estatísticos agregados e seguros.
+    \item Treinar um modelo gerador sintético baseado em agregados.
+    \item Gerar dados sintéticos.
+    \item Carregar dados sintéticos em schema separado.
+    \item Validar a qualidade estatística.
+    \item Minerar padrões.
+    \item Disponibilizar API analítica local.
+    \item Exibir dashboards analíticos interativos.
+    \item Exportar relatórios e métricas.
+\end{enumerate}
+
+A conexão ao banco utiliza variáveis de ambiente, armazenadas em arquivo \texttt{.env}, evitando credenciais no código-fonte. O banco real é acessado apenas para leitura de metadados e agregados. Todo dado sintético é salvo em schema próprio, denominado \texttt{synthetic\_hospital}, enquanto os dados públicos são carregados em schema separado, denominado \texttt{public\_health}.
+
+\subsection{Inspeção automática do schema}
+
+A inspeção automática consulta metadados do PostgreSQL para identificar schemas, tabelas, colunas, tipos, nulabilidade, chaves primárias, chaves estrangeiras, constraints e contagens por tabela. Os resultados são salvos em \texttt{docs/schema\_analysis/}, em arquivos JSON e CSV.
+
+O mecanismo também infere papéis semânticos de campos a partir de nomes e tipos. Campos como idade, sexo, diagnóstico, procedimento, exame, unidade, município, UF e datas recebem papéis analíticos. Já campos potencialmente identificáveis, como CPF, CNS, nomes, telefones e endereços, são marcados para tratamento sintético e não têm seus valores reais exportados.
+
+\begin{table}[H]
+\centering
+\caption{Principais módulos do projeto}
+\begin{tabular}{p{3.2cm}p{10cm}}
+\toprule
+\textbf{Módulo} & \textbf{Finalidade} \\
+\midrule
+\texttt{parser} & Leitura da estrutura PostgreSQL e inferência de papéis semânticos. \\
+\texttt{public\_health} & Coleta e transformação de dados públicos do IBGE. \\
+\texttt{profiling} & Geração de perfis estatísticos agregados e seguros. \\
+\texttt{synthetic} & Geração e carga dos dados sintéticos. \\
+\texttt{validation} & Validação estatística e integridade referencial. \\
+\texttt{mining} & Mineração de itemsets e regras de associação. \\
+\texttt{backend} & API analítica local com FastAPI. \\
+\texttt{frontend} & Dashboard React com gráficos e filtros. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\newpage
+
+% =========================
+% PÁGINA 4
+% =========================
+\section{ETL Público e Modelo Gerador}
+
+A camada de ETL público foi implementada inicialmente com a API oficial de Localidades do IBGE. Foram coletadas unidades federativas e municípios brasileiros, resultando em 27 UFs e 5.571 municípios. Esses dados são públicos e territoriais, não contendo informações pessoais ou sensíveis. Os dados brutos são salvos em \texttt{output/public\_health/raw/}, enquanto os dados processados são armazenados em \texttt{output/public\_health/processed/}.
+
+A transformação gera três arquivos principais: \texttt{ibge\_states.csv}, \texttt{ibge\_municipalities.csv} e \texttt{public\_health\_indicators.csv}. Em seguida, os dados são carregados no PostgreSQL no schema \texttt{public\_health}. Essa separação evita qualquer interferência no schema real do sistema hospitalar.
+
+Os dados públicos passaram também a ser utilizados na geração sintética. Quando o gerador identifica colunas relacionadas a município, cidade, UF, estado ou código IBGE, ele utiliza valores públicos reais do IBGE. Isso aumenta a coerência geográfica dos dados sintéticos sem violar a LGPD.
+
+\subsection{Perfilamento estatístico seguro}
+
+Para tornar a geração sintética menos genérica, foi criada a etapa \texttt{profile-data}. Essa etapa calcula estatísticas agregadas e seguras da base real, como total, taxa de nulos, média, desvio padrão, mínimo, máximo, cardinalidade e categorias mascaradas. Colunas identificáveis não têm valores reais persistidos. Colunas JSON são tratadas apenas por total e nulos, evitando operações inseguras ou incompatíveis.
+
+\subsection{Treinamento do modelo sintético}
+
+A etapa \texttt{train-generator} transforma os perfis estatísticos em um modelo JSON seguro, salvo em \texttt{training/models/synthetic\_model.json}. Esse modelo não contém registros reais linha a linha, mas parâmetros agregados capazes de orientar a geração sintética. A geração pode então ser executada com a opção \texttt{--trained}, utilizando médias, desvios, taxas de nulos e categorias sintéticas quando disponíveis.
+
+\begin{figure}[H]
+    \centering
+    \fbox{\parbox[c][3.2cm][c]{0.85\linewidth}{\centering
+    \textbf{ESPAÇO PARA FIGURA 2}\\
+    Sugestão: fluxo do ETL público IBGE e uso no gerador sintético.}}
+    \caption{Local sugerido para ilustrar o ETL público e o modelo gerador.}
+    \label{fig:etl}
+\end{figure}
+
+\newpage
+
+% =========================
+% PÁGINA 5
+% =========================
+\section{Validação, Qualidade e Mineração}
+
+A etapa de validação compara dados reais e sintéticos apenas por meio de agregados seguros. São geradas contagens por tabela, métricas numéricas, frequências categóricas sintéticas, gráficos e relatórios. Não são exportadas amostras reais, nomes, documentos ou qualquer outro identificador pessoal.
+
+Além das métricas estatísticas, foi adicionada uma camada de qualidade sintética. O sistema calcula um score geral, um score de contagem, um score numérico e um score de integridade referencial. A integridade referencial é verificada comparando chaves estrangeiras sintéticas com chaves primárias sintéticas nos arquivos gerados.
+
+\begin{table}[H]
+\centering
+\caption{Métricas de qualidade calculadas}
+\begin{tabular}{p{4cm}p{9.2cm}}
+\toprule
+\textbf{Métrica} & \textbf{Descrição} \\
+\midrule
+Score de contagem & Compara volumes sintéticos e reais agregados por tabela. \\
+Score numérico & Compara médias reais agregadas e sintéticas quando aplicável. \\
+Integridade referencial & Mede problemas de referência entre chaves sintéticas. \\
+Score geral & Combina contagem, métricas numéricas e integridade referencial. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Mineração de padrões}
+
+A mineração utiliza os algoritmos Apriori e FP-Growth, por meio da biblioteca \texttt{mlxtend}. Os dados sintéticos são transformados em uma representação transacional no formato \texttt{coluna=valor}. A partir disso, são calculados itemsets frequentes e regras de associação.
+
+As métricas utilizadas são:
+
+\begin{itemize}
+    \item \textbf{Suporte}: frequência relativa de um itemset.
+    \item \textbf{Confiança}: probabilidade condicional da regra.
+    \item \textbf{Lift}: força da associação em relação ao acaso.
+\end{itemize}
+
+Caso não sejam encontradas regras acima dos limiares configurados, o pipeline não falha. Ele gera arquivos vazios válidos e registra a ausência de regras relevantes. Essa decisão torna o processo mais robusto para bases dispersas.
+
+\section{API Analítica Local}
+
+O backend foi implementado com FastAPI e organiza a lógica em repositórios, serviços e controllers. Os repositórios leem artefatos seguros do pipeline, os serviços calculam métricas e os endpoints expõem JSON pronto para o frontend.
+
+\begin{table}[H]
+\centering
+\caption{Endpoints analíticos principais}
+\begin{tabular}{p{6cm}p{7.2cm}}
+\toprule
+\textbf{Endpoint} & \textbf{Finalidade} \\
+\midrule
+\texttt{/analytics/summary} & Resumo geral do pipeline. \\
+\texttt{/analytics/incidence/diagnostics} & Incidência de diagnósticos. \\
+\texttt{/analytics/incidence/procedures} & Incidência de procedimentos. \\
+\texttt{/analytics/incidence/demographics} & Perfil populacional sintético. \\
+\texttt{/analytics/incidence/temporal} & Evolução temporal. \\
+\texttt{/analytics/incidence/geographic} & Distribuição geográfica. \\
+\texttt{/analytics/synthetic-vs-public} & Comparação sintético versus público/agregado. \\
+\texttt{/analytics/data-quality} & Qualidade dos dados sintéticos. \\
+\texttt{/analytics/association-rules} & Regras de associação mineradas. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\newpage
+
+% =========================
+% PÁGINA 6
+% =========================
+\section{Dashboards Analíticos Locais}
+
+O frontend foi implementado com React, TypeScript, Vite, TailwindCSS, Recharts e Lucide React. A dashboard foi estruturada com componentes reutilizáveis, como \texttt{SummaryCards}, \texttt{FiltersPanel}, \texttt{BarChartCard}, \texttt{LineChartCard}, \texttt{RankingTable} e \texttt{AssociationRulesTable}.
+
+O objetivo da dashboard é permitir visualização clara de incidência, frequência, distribuição, comparação e mineração de padrões, sempre usando dados sintéticos ou agregados públicos. Os filtros globais permitem refinar as visualizações por UF, município e categoria clínica. A estrutura foi preparada para expansão futura com filtros adicionais de período, sexo, faixa etária, unidade, diagnóstico, procedimento e tipo de atendimento.
+
+\subsection{Métricas exibidas}
+
+Para cada entidade analisada, são calculadas métricas como contagem absoluta, percentual sobre o total, ranking dos itens mais frequentes, evolução temporal e taxa por 1.000 registros. A comparação sintético versus público/agregado também calcula diferença percentual e classifica coerência como alta, média ou baixa.
+
+As fórmulas utilizadas são:
+
+\begin{itemize}
+    \item Incidência absoluta: quantidade de ocorrências de um evento.
+    \item Incidência percentual: $(quantidade / total) \times 100$.
+    \item Taxa por 1.000 registros: $(quantidade / população) \times 1000$.
+    \item Diferença percentual: $((valor\_sintético - valor\_público) / valor\_público) \times 100$.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \fbox{\parbox[c][4.0cm][c]{0.9\linewidth}{\centering
+    \textbf{ESPAÇO PARA FIGURA 3}\\
+    Sugestão: captura de tela da dashboard local com cards, filtros e gráficos.}}
+    \caption{Local sugerido para inserir uma captura da dashboard.}
+    \label{fig:dashboard}
+\end{figure}
+
+\subsection{Produto visual}
+
+A dashboard apresenta visão geral, incidência de diagnósticos, incidência de procedimentos, perfil populacional, incidência temporal, incidência geográfica, comparação sintético versus público, qualidade dos dados sintéticos e mineração de padrões. A navegação foi pensada para apresentações acadêmicas e para análise exploratória local.
+
+\newpage
+
+% =========================
+% PÁGINA 7
+% =========================
+\section{Resultados}
+
+Na execução do projeto, o pipeline analisou 1.101 tabelas e 9.657 colunas do banco PostgreSQL configurado. Também foram gerados dados sintéticos para as tabelas analisadas, além de relatórios de validação, mineração e exportações analíticas. A camada pública coletou 27 UFs e 5.571 municípios da API de Localidades do IBGE.
+
+\begin{table}[H]
+\centering
+\caption{Resultados gerais do pipeline}
+\begin{tabular}{p{7cm}r}
+\toprule
+\textbf{Indicador} & \textbf{Valor} \\
+\midrule
+Schemas identificados & 2 \\
+Tabelas analisadas & 1.101 \\
+Colunas analisadas & 9.657 \\
+UFs públicas coletadas & 27 \\
+Municípios públicos coletados & 5.571 \\
+Tabelas validadas & 1.101 \\
+Transações sintéticas mineradas & 416.765 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+O projeto também passou a gerar relatórios automáticos. O comando \texttt{doctor} verifica ambiente, dependências, arquivos esperados, Node.js, npm e conexão PostgreSQL. O comando \texttt{report} consolida os principais resultados em JSON e Markdown, facilitando entrega acadêmica e acompanhamento do pipeline.
+
+\subsection{Execução simplificada}
+
+Para reduzir complexidade operacional, foram criados scripts Windows. A primeira configuração pode ser realizada por \texttt{scripts/setup.bat}. O pipeline completo pode ser executado por \texttt{scripts/run\_all.bat}. A API e o frontend são iniciados com \texttt{scripts/start\_api.bat} e \texttt{scripts/start\_dashboard.bat}, respectivamente.
+
+\begin{figure}[H]
+    \centering
+    \fbox{\parbox[c][3.2cm][c]{0.85\linewidth}{\centering
+    \textbf{ESPAÇO PARA FIGURA 4}\\
+    Sugestão: terminal executando scripts ou tela da documentação Swagger da API.}}
+    \caption{Local sugerido para evidenciar execução local ou API.}
+    \label{fig:execucao}
+\end{figure}
+
+\section{Considerações Finais}
+
+O projeto demonstrou a viabilidade de uma arquitetura local completa para dados sintéticos hospitalares, combinando inspeção automática de banco, geração sintética, uso de dados públicos, validação estatística, mineração de padrões, API analítica e dashboards interativos. A separação entre schema real, schema sintético e schema público reduz riscos operacionais e favorece a conformidade com princípios de privacidade.
+
+\newpage
+
+% =========================
+% PÁGINA 8
+% =========================
+\section{Considerações Finais (continuação)}
+
+A solução contribui para o uso seguro de dados hospitalares em ambiente acadêmico, permitindo que estudantes e pesquisadores executem análises sem acessar registros reais sensíveis. Além disso, a arquitetura modular facilita manutenção e expansão. O uso de FastAPI e React torna o produto final mais demonstrável, enquanto os relatórios e scripts simplificam a execução por usuários não especializados.
+
+\subsection{Trabalhos Futuros}
+
+Como trabalhos futuros, pretende-se integrar novas fontes públicas, como CNES, OpenDataSUS e DATASUS/TABNET, especialmente dados agregados de estabelecimentos, procedimentos e indicadores municipais. Também é possível aprimorar o modelo gerador com distribuições mais próximas da base real, expandir filtros do dashboard, adicionar autenticação local, gerar arquivos Parquet e preparar execução distribuída com MinIO, Spark ou Dask.
+
+Outra evolução importante consiste em melhorar a mineração de padrões, incorporando filtros por faixa etária, sexo, diagnóstico, procedimento, município e período diretamente nos endpoints. A arquitetura também pode ser integrada a ferramentas institucionais de monitoramento e a pipelines orquestrados por Airflow ou Prefect.
+
+\section*{Referências}
+
+Agrawal, R., Imielinski, T., Swami, A. (1993). Mining association rules between sets of items in large databases. \textit{Proceedings of the ACM SIGMOD International Conference on Management of Data}.
+
+Brasil (2018). Lei nº 13.709, de 14 de agosto de 2018. Lei Geral de Proteção de Dados Pessoais (LGPD).
+
+Faker Contributors (s.d.). Faker: Python package that generates fake data. Disponível em: \url{https://faker.readthedocs.io/}.
+
+FastAPI (s.d.). FastAPI Documentation. Disponível em: \url{https://fastapi.tiangolo.com/}.
+
+Han, J., Pei, J., Yin, Y. (2000). Mining frequent patterns without candidate generation. \textit{Proceedings of the ACM SIGMOD International Conference on Management of Data}.
+
+IBGE (s.d.). API de Localidades. Disponível em: \url{https://servicodados.ibge.gov.br/api/docs/localidades}.
+
+McKinney, W. (2010). Data Structures for Statistical Computing in Python. \textit{Proceedings of the 9th Python in Science Conference}.
+
+Mlxtend Contributors (s.d.). Mlxtend: machine learning extensions. Disponível em: \url{https://rasbt.github.io/mlxtend/}.
+
+PostgreSQL Global Development Group (s.d.). PostgreSQL Documentation. Disponível em: \url{https://www.postgresql.org/docs/}.
+
+React (s.d.). React Documentation. Disponível em: \url{https://react.dev/}.
+
+Recharts (s.d.). Recharts Documentation. Disponível em: \url{https://recharts.org/}.
+
+SQLAlchemy Authors (s.d.). SQLAlchemy Documentation. Disponível em: \url{https://docs.sqlalchemy.org/}.
+
+\vfill
+\noindent\textbf{Observação para edição no Overleaf:} este arquivo foi organizado com quebras manuais para ocupar exatamente oito páginas. Ao inserir figuras reais nos espaços sinalizados, recomenda-se manter altura semelhante aos blocos reservados ou ajustar a escala das imagens.
+
+\end{document}

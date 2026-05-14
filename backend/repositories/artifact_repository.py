@@ -21,6 +21,7 @@ class ArtifactRepository:
         self.synthetic_dir = self.output_dir / "synthetic"
         self.validation_dir = self.output_dir / "validation"
         self.mining_dir = self.output_dir / "mining"
+        self.public_health_dir = self.output_dir / "public_health" / "processed"
 
     def read_json(self, path: Path) -> dict[str, Any]:
         if not path.exists():
@@ -72,3 +73,12 @@ class ArtifactRepository:
     def read_synthetic_table(self, table_name: str, limit: int = 5000) -> pd.DataFrame:
         safe_name = Path(table_name).name
         return self.read_csv(self.synthetic_dir / f"{safe_name}.csv", limit=limit)
+
+    def public_municipalities(self) -> pd.DataFrame:
+        return self.read_csv(self.public_health_dir / "ibge_municipalities.csv")
+
+    def public_states(self) -> pd.DataFrame:
+        return self.read_csv(self.public_health_dir / "ibge_states.csv")
+
+    def public_indicators(self) -> pd.DataFrame:
+        return self.read_csv(self.public_health_dir / "public_health_indicators.csv")

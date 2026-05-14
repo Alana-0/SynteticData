@@ -1,0 +1,61 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "check": "python_module:pandas",
+      "ok": true
+    },
+    {
+      "check": "python_module:numpy",
+      "ok": true
+    },
+    {
+      "check": "python_module:faker",
+      "ok": true
+    },
+    {
+      "check": "python_module:sqlalchemy",
+      "ok": true
+    },
+    {
+      "check": "python_module:psycopg2",
+      "ok": true
+    },
+    {
+      "check": "python_module:fastapi",
+      "ok": true
+    },
+    {
+      "check": "python_module:mlxtend",
+      "ok": true
+    },
+    {
+      "check": ".env",
+      "ok": true
+    },
+    {
+      "check": "schema_metadata",
+      "ok": true
+    },
+    {
+      "check": "synthetic_manifest",
+      "ok": true
+    },
+    {
+      "check": "frontend_package",
+      "ok": true
+    },
+    {
+      "check": "node",
+      "ok": true
+    },
+    {
+      "check": "npm",
+      "ok": true
+    },
+    {
+      "check": "postgres:localhost:5433/esus",
+      "ok": true
+    }
+  ]
+}

@@ -48,19 +48,23 @@ def export_analytics(
     gender = service.gender_distribution()
     procedures = service.procedures()
     diagnostics = service.diagnostics()
+    geography = service.geography()
     temporal = service.temporal_evolution()
     synthetic_vs_public = service.synthetic_vs_public(limit=500)
     quality = service.quality_metrics(limit=1000)
     integrity = service.integrity()
+    quality_summary = service.quality_summary()
     rules = service.association_rules(page=1, page_size=500)
 
     write_json(analytics_dir / "summary.json", summary)
     write_json(analytics_dir / "integrity.json", integrity)
+    write_json(analytics_dir / "quality_summary.json", quality_summary)
     write_json(analytics_dir / "association_rules.json", rules)
     _write_records_csv(analytics_dir / "age_distribution.csv", age)
     _write_records_csv(analytics_dir / "gender_distribution.csv", gender)
     _write_records_csv(analytics_dir / "procedures.csv", procedures)
     _write_records_csv(analytics_dir / "diagnostics.csv", diagnostics)
+    _write_records_csv(analytics_dir / "geography.csv", geography)
     _write_records_csv(analytics_dir / "temporal_evolution.csv", temporal)
     _write_records_csv(analytics_dir / "synthetic_vs_public.csv", synthetic_vs_public)
     _write_records_csv(analytics_dir / "quality_metrics.csv", quality)
@@ -70,6 +74,7 @@ def export_analytics(
     _bar_chart(gender, "label", "count", dashboards_dir / "gender_distribution.png", "Distribuicao de sexo")
     _bar_chart(procedures, "label", "count", dashboards_dir / "procedures.png", "Procedimentos frequentes")
     _bar_chart(diagnostics, "label", "count", dashboards_dir / "diagnostics.png", "Diagnosticos frequentes")
+    _bar_chart(geography, "label", "count", dashboards_dir / "geography.png", "Distribuicao geografica publica")
 
     report_path = reports_dir / "analytics_report.md"
     report_path.write_text(

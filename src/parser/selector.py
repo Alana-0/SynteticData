@@ -61,7 +61,9 @@ def infer_field_role(column_name: str, data_type: str = "") -> FieldRole:
     is_identifier = any(pattern in name for pattern in IDENTIFIER_PATTERNS)
     is_relevant = any(pattern in name for pattern in RELEVANT_PATTERNS)
 
-    if "sexo" in name or "genero" in name:
+    if "date" in dtype or "timestamp" in dtype or name.startswith("dt_") or "data" in name:
+        role = "date"
+    elif "sexo" in name or "genero" in name:
         role = "sex"
     elif "idade" in name:
         role = "age"
@@ -75,10 +77,14 @@ def infer_field_role(column_name: str, data_type: str = "") -> FieldRole:
         role = "procedure"
     elif "exame" in name:
         role = "exam"
-    elif "data" in name or "date" in dtype or "timestamp" in dtype:
-        role = "date"
     elif "unidade" in name or "estabelecimento" in name:
         role = "unit"
+    elif "municip" in name or "cidade" in name:
+        role = "municipality"
+    elif name in {"uf", "sg_uf"} or "estado" in name:
+        role = "state"
+    elif "ibge" in name:
+        role = "ibge_code"
     elif "risco" in name or "classificacao" in name:
         role = "classification"
     elif is_identifier:
